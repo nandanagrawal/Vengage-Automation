@@ -19,6 +19,27 @@ const navItems: NavItem[] = [
     ),
   },
   {
+    href: "/analytics",
+    label: "Analytics",
+    icon: (
+      <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3 3v18h18" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M7 15l4-4 3 3 5-6" />
+      </svg>
+    ),
+  },
+  {
+    href: "/report",
+    label: "Report",
+    icon: (
+      <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 12v6m0 0l-2.5-2.5M12 18l2.5-2.5" />
+      </svg>
+    ),
+  },
+  {
     href: "/customers",
     label: "Customers",
     icon: (

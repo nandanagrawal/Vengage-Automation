@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -28,7 +28,16 @@ class GeneratedInvoice(Base):
     )
     invoice_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
     center_group_name: Mapped[str] = mapped_column(String(500), nullable=False)
+    # GST-inclusive invoice total — equals the QBO invoice's TotalAmt (platform rows).
     total_amount: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False, default=0)
+    # Analytics fields (platform rows): total_amount = subtotal + gst_amount.
+    subtotal: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    gst_amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    # Billing date sent to QBO (last day of the billed month) and its "YYYY-MM" form.
+    invoice_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    period_month: Mapped[str | None] = mapped_column(String(7), nullable=True, index=True)
+    # Customer name at invoice time, so analytics survives renames.
+    customer_name: Mapped[str | None] = mapped_column(String(500), nullable=True)
     send_status: Mapped[str] = mapped_column(String(50), nullable=False, default="pending")
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)

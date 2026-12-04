@@ -51,6 +51,9 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "Vengage API"
     API_V1_STR: str = "/api/v1"
+    # Analytics and Report ignore invoices billed before this month (YYYY-MM).
+    # 2026-09 = first invoices (generated October 2026) using the renamed services.
+    ANALYTICS_START_MONTH: str = "2026-09"
     DEBUG: bool = False
 
     # CORS — comma-separated origins in .env

@@ -565,3 +565,55 @@ export type BackupCodesResult = { backup_codes: string[] };
 export async function apiRegenerateBackupCodes(code: string): Promise<BackupCodesResult> {
   return apiPost<BackupCodesResult>("/auth/2fa/backup-codes/regenerate", { code });
 }
+
+// ── Analytics ────────────────────────────────────────────────────────────────
+
+export type AnalyticsTotals = { revenue: number; subtotal: number; gst: number; invoices: number };
+export type AnalyticsSummary = {
+  month: string | null;
+  available_months: string[];
+  current: AnalyticsTotals;
+  previous: AnalyticsTotals;
+  change_pct: number | null;
+  avg_invoice: number;
+  customers_billed: number;
+  top_customer: { customer_id: number | null; name: string; revenue: number } | null;
+};
+export type AnalyticsMonthPoint = { month: string; revenue: number; subtotal: number; gst: number; invoices: number };
+export type AnalyticsRow = { key: string; id: number | null; name: string; revenue: number; quantity: number | null; invoices: number | null };
+export type AnalyticsCustomerDetail = {
+  customer_id: number;
+  name: string;
+  month: string | null;
+  trend: AnalyticsMonthPoint[];
+  products: AnalyticsRow[];
+  centers: AnalyticsRow[];
+  invoices: { id: number; invoice_number: string | null; group: string; period_month: string | null; total: number }[];
+};
+export type AnalyticsProductDetail = { name: string; trend: AnalyticsRow[]; customers: AnalyticsRow[] };
+
+// ── Reports ──────────────────────────────────────────────────────────────────
+
+export type ReportOptions = { customers: { id: number; name: string }[]; services: string[]; months: string[] };
+export type ReportLine = {
+  month: string; customer: string; invoice_number: string | null; centre_group: string;
+  service: string; description: string | null; quantity: number; rate: number; amount: number;
+};
+export type ReportPreview = { lines: ReportLine[]; total_lines: number; total_amount: number; truncated: boolean };
+
+/** GET a file with the auth header and save it via the browser. */
+export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+  const r = await fetch(`${API_V1_BASE}${path}`, { cache: "no-store", headers: authHeaders() });
+  await assertOk(r);
+  const cd = r.headers.get("Content-Disposition") ?? "";
+  const name = /filename="?([^";]+)"?/.exec(cd)?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export type ReportChartPoint = { name: string; revenue: number; quantity: number };
+export type ReportCharts = { by_month: ReportChartPoint[]; by_customer: ReportChartPoint[]; by_service: ReportChartPoint[] };

@@ -451,7 +451,7 @@ Then **Submit invoices**.
 
 Generation runs in the background and the page updates on its own. The result shows centres matched/skipped and invoices created/failed, plus a list of errors and warnings. The upload's status becomes *completed*, *completed with errors* or *failed*.
 
-**History tab:** every past upload with counts; open one to see its generated invoices (invoice number, customer, centres, status). Deleting a generated invoice here removes only the app's record — **it does not delete anything in QuickBooks**.
+**History tab:** every past upload with counts; open one to see its generated invoices (invoice number, customer, centres, status). Generated invoices cannot be deleted from the app; they are kept as the permanent record behind Analytics.
 
 ---
 
@@ -517,7 +517,7 @@ The mechanism needs **both** of two things set: the customer's **Mail attachment
 6. **Centre names are global.** The same centre name cannot be used under two customers.
 7. **Lines with zero quantity or zero rate are not created.** A customer whose values are all zero gets no invoice.
 8. **Edits in this app never go back to QuickBooks.** Change names, emails and addresses in QuickBooks and Sync.
-9. **Deleting a generated invoice in the app does not delete it in QuickBooks.**
+9. **Generated invoices cannot be deleted in the app** (they feed Analytics). The app never deletes anything in QuickBooks.
 10. **The app does not email invoices.** Send them from QuickBooks.
 11. **Service Codes** on the Configuration page are a legacy reference list. They no longer affect pricing or invoicing.
 12. **Payment terms are per customer.** Set them on the customer, otherwise the default of 15 days applies.
@@ -541,6 +541,17 @@ The mechanism needs **both** of two things set: the customer's **Mail attachment
 The snapshot refreshes each time you press **Sync**, so run Sync first for current numbers. A searchable table lists recent invoices with their sent status.
 
 **Invoice status** for invoices the app created starts as *pending* and becomes *sent* once QuickBooks reports it emailed (through Sync or a webhook). An invoice deleted in QuickBooks is marked *deleted* when the webhook reports it.
+
+**Analytics** (sidebar, visible to admins and supervisors) shows revenue from invoices the app generated, by **billing month** (the month the invoice bills — the invoice date, i.e. the last day of the previous month — not the day you pressed Generate). It opens on the latest billed month; use the month picker for others.
+
+- Revenue figures are **GST-inclusive** and match the QuickBooks invoice total; the *Excl. GST* card and trend line show the pre-GST amount.
+- Charts: 12-month trend, revenue by customer, revenue by product/service, Direct vs Partner. **Click a customer or product** to drill down (customer → products, centre groups, monthly trend; product → monthly trend, customers buying it). Each table can be exported to CSV.
+- Product/service charts come from invoice line items, which are **pre-GST**, so they sum to the excl.-GST figure, not the GST-inclusive total.
+- Only invoices created by the app's import count. Invoices that exist only because the QuickBooks webhook reported them are excluded.
+
+**Start month.** Analytics, Report and the customer-page revenue graphs only include invoices billed from **September 2026** onwards (the ones generated from October 2026, after services were renamed). Older invoices are kept but not shown there. Change it with `ANALYTICS_START_MONTH` in `backend/.env` and restart the backend.
+
+**Report** (sidebar, admins and supervisors) exports invoice lines to Excel. Choose **customers**, then **services** (the list narrows to what the chosen customers were billed for), then a **month range** (billing months); an empty filter means all. Graphs above the preview show revenue (excl. GST) by month, by service and by customer for the chosen filters, and a live preview shows the matching lines and total. **Download chart** saves the three graphs as a PDF for the chosen filters. **Download Excel** gives a *Line items* sheet (one row per invoice line, amounts excl. GST) and an *Invoices* sheet (subtotal, GST and total incl. GST per invoice — whole-invoice figures, not limited to the chosen services). Only invoices created by the app's import are included.
 
 **Configuration page** holds the invoice groupings ([section 10](#10-grouping-centres-onto-one-invoice)), **customer types**, and the legacy **service codes** list.
 
@@ -577,6 +588,8 @@ Migrations added for the current feature set:
 | `0019` | Adds `centers.drive_file_names`; `customers.category` (Direct/Partner); `customer_product_and_services.center_id` for Partner centre-scoped rows; widens the row-uniqueness constraint to include it. No migration is needed for the `Input` pricing type itself — it's a plain string value, added the same way `Fixed` was in `0018`. |
 | `0020` | Two-factor authentication: `users.totp_secret`/`totp_enabled`, `user_backup_codes`, `user_trusted_devices`. |
 | `0021` | Adds `customer_product_and_services.position` (row / invoice-line order), backfilled from the existing order. |
+| `0022` | Merges duplicate `generated_invoices` rows for the same QuickBooks invoice (created when the "invoice created" webhook raced the upload) into the upload's row, keeping the latest status; then makes `quickbooks_invoice_id` unique. **Deletes rows — back up the database first.** |
+| `0023` | Analytics fields on `generated_invoices`: `subtotal`, `gst_amount`, `invoice_date`, `period_month`, `customer_name`. **Changes the meaning of `total_amount` from pre-GST to GST-inclusive** and backfills existing app-generated rows (GST = 10% of the old total; billing month = month before `created_at`). Back up first. |
 
 If you are migrating an older database, apply `0016`, run the backfill script, then upgrade to `head`, rather than jumping straight to the latest revision.
 

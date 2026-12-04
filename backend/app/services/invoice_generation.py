@@ -59,6 +59,7 @@ from __future__ import annotations
 import calendar
 import csv
 import io
+import logging
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -82,6 +83,8 @@ from app.models.invoice import Invoice
 from app.models.product_and_service import ProductAndService
 from app.services import gdrive_client
 from app.services.qbo_client import SupportsQuickBooks
+
+logger = logging.getLogger(__name__)
 
 # Module-level cache: maps "realm_id:code_name" → resolved QBO TaxCode Id
 _tax_code_id_cache: dict[str, str] = {}
@@ -1099,12 +1102,25 @@ def _create_and_send(
         )
         return
 
-    payload, total_amount, line_items = built
+    payload, subtotal, line_items = built
+    gst_amount = Decimal(str(payload["TxnTaxDetail"]["TotalTax"]))
+    total_amount = subtotal + gst_amount
 
     try:
         qbo_inv = qbo.create_invoice(access_token, realm_id, payload)
         inv_id = str(qbo_inv.get("Id", ""))
         inv_number: str | None = qbo_inv.get("DocNumber") or None
+        # QBO's own total (incl. GST) is the source of truth for analytics.
+        qbo_total = qbo_inv.get("TotalAmt")
+        if qbo_total is not None:
+            qbo_total_dec = Decimal(str(qbo_total))
+            if qbo_total_dec != total_amount:
+                logger.warning(
+                    "Invoice %s total mismatch: computed %s, QBO %s — using QBO's.",
+                    inv_id, total_amount, qbo_total_dec,
+                )
+                total_amount = qbo_total_dec
+                gst_amount = total_amount - subtotal
 
         # Saved before the (slow) Drive attachments so QBO's "invoice created"
         # webhook finds this row instead of inserting a duplicate of its own.
@@ -1116,6 +1132,11 @@ def _create_and_send(
                 customer_id=customer.id,
                 center_group_name=label,
                 total_amount=total_amount,
+                subtotal=subtotal,
+                gst_amount=gst_amount,
+                invoice_date=inv_date,
+                period_month=inv_date.strftime("%Y-%m"),
+                customer_name=customer.display_name,
                 invoice_number=inv_number,
             )
 

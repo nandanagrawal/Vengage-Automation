@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    analytics,
     auth,
     auth_qbo,
     centers,
@@ -11,6 +12,7 @@ from app.api.v1.endpoints import (
     invoice_uploads,
     invoices,
     product_and_services,
+    reports,
     service_codes,
     sheet_columns,
     sync,
@@ -21,6 +23,8 @@ api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
 api_router.include_router(auth.router, tags=["auth"])
 api_router.include_router(dashboard.router, tags=["dashboard"])
+api_router.include_router(analytics.router, tags=["analytics"])
+api_router.include_router(reports.router, tags=["reports"])
 api_router.include_router(auth_qbo.router, prefix="/auth/qbo", tags=["quickbooks-oauth"])
 api_router.include_router(customer_types.router, tags=["customer-types"])
 api_router.include_router(customers.router, tags=["customers"])

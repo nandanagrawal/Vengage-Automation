@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import CustomerRevenuePanel from "@/app/components/CustomerRevenuePanel";
 import { apiGet, type CustomerRow, type CustomerCenterRow, type CustomerServiceRow } from "@/lib/api";
 
 function statusStyle(s: string) {
@@ -247,6 +248,8 @@ export default function CustomerDetailPage() {
             <InfoField label="Country" value={customer.shipping_country} />
           </InfoSection>
         )}
+
+        <CustomerRevenuePanel customerId={customerId} />
 
         {/* Centers */}
         {customer.centers?.length > 0 && (

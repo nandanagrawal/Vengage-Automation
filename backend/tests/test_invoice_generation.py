@@ -1686,7 +1686,13 @@ def test_db_records_persisted_when_upload_id_provided(db_session):
     assert gen_inv is not None
     assert gen_inv.send_status == "pending"
     assert gen_inv.invoice_number.startswith("INV-")
-    assert gen_inv.total_amount == Decimal("30.00")
+    # 3 × 10.00 = 30.00 subtotal + 10% GST = 33.00 (GST-inclusive, matches QBO)
+    assert gen_inv.subtotal == Decimal("30.00")
+    assert gen_inv.gst_amount == Decimal("3.00")
+    assert gen_inv.total_amount == Decimal("33.00")
+    assert gen_inv.invoice_date is not None
+    assert gen_inv.period_month == gen_inv.invoice_date.strftime("%Y-%m")
+    assert gen_inv.customer_name == "Persist Co"
 
     centers = db_session.query(GeneratedInvoiceCenter).filter(
         GeneratedInvoiceCenter.generated_invoice_id == gen_inv.id
